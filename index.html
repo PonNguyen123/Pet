@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PetNourish – Pet Food Recommendation MVP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Google Fonts -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet CSS (OpenStreetMap) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Your styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Falling leaves background layer -->
+  <div class="leaf-layer" aria-hidden="true">
+    <div class="leaf">🍃</div>
+    <div class="leaf">🍂</div>
+    <div class="leaf">🍁</div>
+    <div class="leaf">🍃</div>
+    <div class="leaf">🍂</div>
+    <div class="leaf">🍁</div>
+    <div class="leaf">🍃</div>
+    <div class="leaf">🍂</div>
+    <div class="leaf">🍁</div>
+    <div class="leaf">🍃</div>
+    <div class="leaf">🍂</div>
+    <div class="leaf">🍁</div>
+  </div>
+
+  <!-- Onboarding / Login overlay -->
+  <div class="onboarding-overlay" id="onboarding-overlay">
+    <div class="onboarding-card">
+      <h2>Welcome to PetNourish</h2>
+      <p class="onboarding-subtitle">
+        Let’s personalise this space. Tell us who you are and whose pet you’re caring for.
+      </p>
+
+      <form id="onboarding-form">
+        <div class="form-group">
+          <label for="userName">Your name</label>
+          <input type="text" id="userName" placeholder="e.g. Pon" />
+        </div>
+
+        <div class="form-group">
+          <label for="userRole">This pet is...</label>
+          <select id="userRole">
+            <option value="my-pet" selected>My pet</option>
+            <option value="family-pet">A family pet</option>
+            <option value="client-pet">A client’s pet</option>
+            <option value="shelter-pet">A shelter / foster pet</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary full-width">
+          Continue to app
+        </button>
+        <p class="helper-text">
+          Concept login only – info is stored in this browser for the demo.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-circle">
+          <span class="logo-paw">🐾</span>
+        </div>
+        <div class="brand-text">
+          <h1>PetNourish</h1>
+          <p>Smart nutrition for happy pets</p>
+          <p class="user-greeting" id="user-greeting" hidden></p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Dark mode toggle -->
+        <button
+          class="theme-toggle"
+          id="theme-toggle"
+          type="button"
+          aria-label="Toggle dark mode"
+        >
+          <span class="theme-toggle__icon">🌙</span>
+          <span class="theme-toggle__label">Dark</span>
+          <span class="theme-toggle__pill">
+            <span class="theme-toggle__thumb"></span>
+          </span>
+        </button>
+
+        <!-- Account / login-switch user -->
+        <div class="account-wrapper">
+          <button class="account-btn" id="account-btn" type="button">
+            <span class="account-avatar">👤</span>
+            <span class="account-text">
+              <span class="account-label">Account</span>
+              <span class="account-name" id="account-name">Guest</span>
+            </span>
+          </button>
+
+          <div class="account-menu" id="account-menu">
+            <p class="account-menu-title">Current user</p>
+            <p class="account-menu-name" id="account-menu-name">Guest</p>
+            <button type="button" class="account-menu-item" id="switch-user-btn">
+              Log out / Switch user
+            </button>
+            <p class="account-menu-helper">
+              Concept-only login. No real accounts or passwords.
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Left: Pet profile form -->
+      <section class="card card-form">
+        <h2>Pet Profile</h2>
+        <p class="subtitle">
+          Tell us about your pet and we’ll suggest the best food options.
+        </p>
+
+        <form id="pet-form" autocomplete="off">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="petName">Pet name</label>
+              <input type="text" id="petName" placeholder="e.g. Mochi" />
+            </div>
+
+            <div class="form-group">
+              <label for="species">Species</label>
+              <select id="species">
+                <option value="dog">Dog</option>
+                <option value="cat">Cat</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ageCategory">Age</label>
+              <select id="ageCategory">
+                <option value="puppy">Puppy / Kitten</option>
+                <option value="adult" selected>Adult</option>
+                <option value="senior">Senior</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="weight">Weight (kg)</label>
+              <input
+                type="number"
+                id="weight"
+                min="0.5"
+                step="0.1"
+                placeholder="e.g. 5.5"
+              />
+              <p class="input-error" id="weight-error" hidden>
+                Please enter a valid weight (kg) greater than 0.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label for="activity">Activity level</label>
+              <select id="activity">
+                <option value="low">Low</option>
+                <option value="normal" selected>Normal</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="health">Health focus</label>
+              <select id="health">
+                <option value="none">No special needs</option>
+                <option value="sensitive">Sensitive stomach / skin</option>
+                <option value="weight">Weight control</option>
+                <option value="allergy">Grain / ingredient allergy</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="budget">Budget</label>
+              <select id="budget">
+                <option value="any">Any</option>
+                <option value="value">Value</option>
+                <option value="mid" selected>Mid-range</option>
+                <option value="premium">Premium</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary full-width"
+            id="submit-btn"
+          >
+            Get recommendations
+          </button>
+          <p class="helper-text">
+            This MVP uses sample data only – no real brands or tracking.
+          </p>
+        </form>
+
+        <!-- Saved pets quick switch -->
+        <div class="saved-pets" id="saved-pets">
+          <div class="saved-pets-header">
+            <span class="saved-pets-title">Saved pets</span>
+            <span class="saved-pets-hint">
+              Click a tag to reload their profile or delete
+            </span>
+          </div>
+          <div class="saved-pets-list" id="saved-pets-list">
+            <!-- JS will render pet chips here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Results + Details + Reminders + Sitters + Shops -->
+      <section class="right-column">
+        <!-- Recommendations -->
+        <section class="card card-results">
+          <div class="card-header-row">
+            <div>
+              <h2>Recommended Food</h2>
+              <p class="subtitle" id="results-subtitle">
+                Fill in the pet profile to see personalized suggestions.
+              </p>
+            </div>
+            <div class="header-right">
+              <div class="pill pill-soft" id="pet-summary-pill" hidden>
+                <span id="pet-summary-text"></span>
+              </div>
+              <div class="sort-wrap">
+                <label for="sortBy">Sort</label>
+                <select id="sortBy">
+                  <option value="match" selected>Best match</option>
+                  <option value="price">Price (low → high)</option>
+                  <option value="protein">Protein level</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div
+            id="recommendations-list"
+            class="recommendations-list"
+          >
+            <!-- JS will inject cards here -->
+          </div>
+
+          <!-- Compare panel -->
+          <div class="compare-panel" id="compare-panel" hidden>
+            <div class="compare-header">
+              <span class="compare-title">Comparison</span>
+              <button
+                type="button"
+                class="compare-clear-btn"
+                id="clear-compare"
+              >
+                Clear
+              </button>
+            </div>
+            <div class="compare-grid" id="compare-grid">
+              <!-- JS will render comparison here -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Details + Feeding calculator -->
+        <section class="card card-details" id="details-card">
+          <h2>Food Details & Feeding Guide</h2>
+          <p class="subtitle" id="details-placeholder">
+            Select a food from the list to view details and feeding amount.
+          </p>
+
+          <div
+            id="details-content"
+            class="details-content"
+            hidden
+          >
+            <div class="details-header">
+              <div>
+                <h3 id="detail-name"></h3>
+                <p id="detail-brand" class="detail-brand"></p>
+              </div>
+              <div class="badge-score" id="detail-score-badge">
+                <span id="detail-score-text"></span>
+              </div>
+            </div>
+
+            <div class="chip-row" id="detail-tags"></div>
+
+            <div class="detail-section">
+              <h4>Highlights</h4>
+              <p id="detail-highlights"></p>
+            </div>
+
+            <div class="detail-section">
+              <h4>Main ingredients</h4>
+              <p id="detail-ingredients"></p>
+            </div>
+
+            <div class="detail-section">
+              <h4>Why this is a good match</h4>
+              <ul class="insights-list" id="insights-list">
+                <!-- JS inserts insights -->
+              </ul>
+            </div>
+
+            <div class="detail-section">
+              <h4>Feeding Calculator</h4>
+
+              <div class="feeding-grid">
+                <div>
+                  <label>Pet weight (kg)</label>
+                  <input
+                    type="number"
+                    id="feed-weight"
+                    min="0.5"
+                    step="0.1"
+                  />
+                </div>
+                <div>
+                  <label>Activity level</label>
+                  <select id="feed-activity">
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-secondary"
+                id="calculate-btn"
+              >
+                Recalculate amount
+              </button>
+
+              <p class="feeding-output" id="feeding-output">
+                Daily amount: – g (estimate)
+              </p>
+              <p class="helper-text">
+                * Values are approximate and for concept demo only.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reminders & Care Notes -->
+        <section class="card card-reminders" id="reminders-card">
+          <h2>Reminders & Care Notes</h2>
+          <p class="subtitle reminders-subtitle">
+            Sketch a simple feeding routine and note anything you’re worried about.
+            This is a concept-only planner – it doesn’t send real notifications.
+          </p>
+
+          <div class="reminder-grid">
+            <div class="reminder-block">
+              <h4>Feeding schedule idea</h4>
+              <div class="form-group">
+                <label for="meals-per-day">Meals per day</label>
+                <select id="meals-per-day">
+                  <option value="2">2 meals</option>
+                  <option value="3" selected>3 meals</option>
+                  <option value="4">4 meals</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                id="build-schedule"
+              >
+                Create schedule suggestion
+              </button>
+              <ul class="schedule-list" id="reminder-output">
+                <!-- times appear here -->
+              </ul>
+            </div>
+
+            <div class="reminder-block">
+              <h4>Health concerns</h4>
+              <div class="form-group">
+                <label for="health-notes"
+                  >Anything you want to keep an eye on?</label
+                >
+                <textarea
+                  id="health-notes"
+                  rows="3"
+                  placeholder="e.g. Mochi vomits after eating too fast, or drinks more water than usual."
+                ></textarea>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                id="save-health-notes"
+              >
+                Save note (concept)
+              </button>
+              <div
+                class="health-notes-display"
+                id="health-notes-display"
+              >
+                <!-- latest note mirrors here -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pet Sitting & Care Help -->
+        <section class="card card-sitters" id="sitters-card">
+          <h2>Pet Sitting & Care Help</h2>
+          <p class="subtitle">
+            Busy or travelling? Explore concept profiles for people who can look after your pet.
+          </p>
+
+          <div class="sitters-form">
+            <div class="form-group">
+              <label for="sitters-type">Service type</label>
+              <select id="sitters-type">
+                <option value="any" selected>Any</option>
+                <option value="boarding">Pet boarding (at sitter’s place)</option>
+                <option value="home-visit">Home visit (at my place)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sitters-location">Your area / suburb</label>
+              <input
+                type="text"
+                id="sitters-location"
+                placeholder="e.g. District 1, Saigon"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-secondary sitters-search-btn"
+              id="sitters-search-btn"
+            >
+              Find nearby sitters (concept)
+            </button>
+          </div>
+
+          <p class="helper-text">
+            These are fictional profiles for MVP demo purposes – no booking or real contact yet.
+          </p>
+
+          <div class="sitters-list" id="sitters-list">
+            <!-- JS will render sitter cards -->
+          </div>
+        </section>
+
+        <!-- Local Pet Map – real OpenStreetMap data -->
+        <section class="card card-shops" id="shops-card">
+          <h2>Pet Map – Route & Nearby Pet Spots</h2>
+          <p class="subtitle">
+            We’ll use your GPS and OpenStreetMap data to draw a route and suggest real pet shops and vet clinics in Ho Chi Minh City (concept demo).
+          </p>
+
+          <!-- Favourited foods strip (from recommendation like buttons) -->
+          <div class="favorites-strip">
+            <span class="favorites-strip__label">Favourited foods</span>
+            <div
+              class="favorites-strip__list"
+              id="favorites-list"
+            >
+              <!-- JS will inject favourite foods here -->
+            </div>
+          </div>
+
+          <div class="shop-controls" style="margin-top: 8px;">
+            <div class="form-group">
+              <label for="destination-input">Where are you going?</label>
+              <input
+                type="text"
+                id="destination-input"
+                placeholder="e.g. Vincom Center Đồng Khởi, District 1"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary shops-search-btn"
+              id="route-search-btn"
+            >
+              Route &amp; find pet spots
+            </button>
+          </div>
+
+          <p class="helper-text">
+            This uses public OpenStreetMap services (Nominatim, Overpass, OSRM) for a student MVP.
+            If they’re busy, results might be slow or limited.
+          </p>
+
+          <div class="shops-map" id="shops-map">
+            <!-- Leaflet map renders here -->
+          </div>
+
+          <div class="shops-list" id="shops-list">
+            <!-- JS renders real pet shops / vets here -->
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <!-- Leaflet JS (OpenStreetMap) -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Your app logic -->
+  <script src="script.js"></script>
+</body>
+</html>
